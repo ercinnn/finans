@@ -3,7 +3,9 @@
 Tek kullanıcılı firma nakit akışı uygulaması: 15-20 kredi kartı (ekstre + taksit, ortak/kendi limit), sabit taksitli kredi,
 POS tahsilatı, düzenli/planlı gelir-gider, 3-12 ay nakit tahmini, kart ödeme önerisi, Excel/PDF rapor, Android yerel hatırlatma.
 Flutter (Android + web) + Supabase (Auth + Postgres + RLS). Arayüz ve kullanıcıyla iletişim Türkçe.
-Kullanıcı dokümantasyonu: README.md. Git: github.com/ercinnn/finans (özel), dal `main`.
+Kullanıcı dokümantasyonu: README.md. Git: github.com/ercinnn/finans (herkese açık), dal `main`.
+Web yayını: https://ercinnn.github.io/finans/ — `main`'e push'ta `.github/workflows/pages.yml` test + derleme + Pages
+(değişken `SUPABASE_URL`, secret `SUPABASE_PUBLISHABLE_KEY`; base-href `/finans/`, rotalar hash olduğu için 404 sorunu yok).
 
 ## Mimari
 
@@ -103,5 +105,5 @@ EXPORT_DIR=<klasör> flutter test test/export_test.dart   # Excel/PDF'i gözle k
   11 varsayılan kategori + settings satırı otomatik eklendi, hesap silmede snapshot cascade; anon REST isteği 401
   (permission denied). Kullanıcının gerçek verisi var: test kaydı eklenirse sonra silinmeli.
 - **Bildirimler gerçek Android cihazda doğrulanmadı** (cihaz bağlı değildi).
-- Android `applicationId`: `com.firmafinans.finans` (yayından sonra değiştirilemez). Play Store ve web yayını (hosting) kapsam
-  dışı; kullanıcı onayı olmadan yapılmaz.
+- Android `applicationId`: `com.firmafinans.finans` (yayından sonra değiştirilemez). Play Store kapsam dışı; kullanıcı onayı
+  olmadan yapılmaz. Öncelik web; APK en sonda derlenecek.
