@@ -66,9 +66,14 @@ flutter run -d chrome --dart-define-from-file=env/dev.json
 flutter build apk --release --dart-define-from-file=env/dev.json
 MSYS_NO_PATHCONV=1 flutter build web --release --dart-define-from-file=env/dev.json
 EXPORT_DIR=<klasör> flutter test test/export_test.dart   # Excel/PDF'i gözle kontrol için dosyaya yazar
+MSYS_NO_PATHCONV=1 flutter build web --release --dart-define=DEMO=true -o build/web_demo   # gerçek veriye dokunmadan UI denemek için
+gh run list --repo ercinnn/finans --limit 3 ; gh run watch <id> --repo ercinnn/finans --exit-status   # yayın takibi
 ```
 
 `env/dev.json` gitignore'da (`SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`). Ayar yoksa `Env.demo` true olur.
+Commit/push yalnız kullanıcı isteyince; push = canlı site güncellenir (CI testleri geçerse). Yeni migration varsa push'tan
+önce canlı Supabase'e uygulanmalı, yoksa yayındaki uygulama olmayan tabloyu sorgular.
+Şifre, API anahtarı, GitHub secret gibi değerleri kullanıcı kendisi girer (`! gh secret set ...` şeklinde komut önerilir).
 
 ## Gotcha'lar
 
@@ -84,6 +89,9 @@ EXPORT_DIR=<klasör> flutter test test/export_test.dart   # Excel/PDF'i gözle k
   `$LOCALAPPDATA/Pub/Cache/hosted/pub.dev/<paket>/lib` altından kontrol et.
 - Riverpod 3: `AsyncValue.value` nullable (valueOrNull yok); StateProvider legacy, Notifier kullanılıyor.
 - `dart format` satır uzunluğu 140. Orphan Gradle daemon'ları: `cd android && ./gradlew --stop`.
+- `CardForm`'da "Aylık gecikme faizi" `RateField` olduğu için zorunlu; kayıt kodu ise boşsa 0 kabul ediyor (tutarsız, dokunulmadı).
+- GitHub Actions: checkout@v4, configure-pages@v5, upload-pages-artifact@v3, deploy-pages@v4 "Node.js 20 deprecated" uyarısı
+  veriyor (şimdilik Node 24'te çalışıyor). Yükseltirken sürümlerin varlığını kontrol et.
 
 ## Tarayıcıda doğrulama (claude-in-chrome)
 
@@ -92,14 +100,21 @@ EXPORT_DIR=<klasör> flutter test test/export_test.dart   # Excel/PDF'i gözle k
 - `resize_window` bu makinede pencereyi küçültmüyor. Dar ekranı görmek için `build/web/_frame.html` gibi geçici bir sayfada
   390px'lik `<iframe src="/index.html#/rota">`'lar aç (data: URL'lere gidilemiyor). İşin sonunda dosyayı sil.
 - İndirmeleri doğrulamak için `HTMLAnchorElement.prototype.click`'i kancala: `download` adını ve blob boyutunu kaydet.
+- Yeni UI'ı gerçek hesapta değil demo build'de (`build/web_demo`, port 8766) dene; gerçek veriye test kaydı girme.
+- Supabase SQL Editor: `monaco.editor.getEditors()[0].setValue(sql)` + "Run" butonu. RLS'yi `do $$` döngüsünde açan SQL'de
+  "Potential issue detected" çıkar → "Run and enable RLS" zararsız. Kaydedilmemiş sorgu sekme kapatmayı/gezinmeyi engeller
+  (önce "Save"). Tarayıcı aracı sayfadan API anahtarı okumayı engeller → kullanıcıdan iste, aşmaya çalışma.
+- Ekran görüntüsü bazen 30 sn zaman aşımına uğruyor; `find`/`read_page`/JS ile devam et.
 
-## Durum (2026-11-29)
+## Durum (2026-11-30)
 
-- 33 test yeşil, analyze temiz, web ve APK (demo, 64,8 MB, debug imzalı) derleniyor.
+- 33 test yeşil, analyze temiz. Web canlıda (GitHub Pages, ilk CI yayını başarılı, giriş ekranı Supabase modunda açılıyor).
+  APK (demo, 64,8 MB, debug imzalı) kart durumu özelliğinden önce derlenmişti; kullanıcı APK'yı en sona bıraktı.
 - Demo modunda Chrome'da uçtan uca denendi: kısmi kart ödemesi → kalan/asgari/bugünkü nakit doğru güncellendi; dar ekran düzeni;
   Excel (5 sayfa) ve PDF üretimi; PDF açılıp Türkçe karakter ve ₺ kontrol edildi.
 - **Supabase projesi kuruldu (2026-11-29):** `finans`, ref `eyymfumfcmsvutjiexvj`, Avrupa bölgesi, Free plan.
-  `0001_init.sql` çalıştırıldı (16 tablo, hepsinde RLS + `owner_all`, anon yetkisi 0). Yeni kayıtlar kapalı.
+  `0001_init.sql` + `0002_card_snapshots.sql` çalıştırıldı (17 tablo, hepsinde RLS + `owner_all`, anon yetkisi 0).
+  Yeni kayıtlar kapalı.
   Proje "yeni tablolara otomatik API erişimi" KAPALI açıldı: yeni tablolarda `grant ... to authenticated` elle yazılmalı.
   `env/dev.json` dolu; kullanıcı Auth'a eklendi. Web'de doğrulandı: giriş, yenilemede oturum ve kayıt kalıcılığı,
   11 varsayılan kategori + settings satırı otomatik eklendi, hesap silmede snapshot cascade; anon REST isteği 401
@@ -107,3 +122,5 @@ EXPORT_DIR=<klasör> flutter test test/export_test.dart   # Excel/PDF'i gözle k
 - **Bildirimler gerçek Android cihazda doğrulanmadı** (cihaz bağlı değildi).
 - Android `applicationId`: `com.firmafinans.finans` (yayından sonra değiştirilemez). Play Store kapsam dışı; kullanıcı onayı
   olmadan yapılmaz. Öncelik web; APK en sonda derlenecek.
+- Kullanıcı form alanlarını sordu (kesim/son ödeme günü = yalnız gün sayısı; aylık akdi faiz = yüzde, ör. 4,25). Hanelerin
+  altına bu ipuçlarını eklemek önerildi, karar bekliyor.
